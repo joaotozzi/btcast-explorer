@@ -1,0 +1,17 @@
+{
+    "name": "BTCast Explorer",
+    "short_name": "BTCast",
+    "start_url": "./index.html",
+    "display": "standalone",
+    "background_color": "#f4f4f7",
+    "theme_color": "#ce1212",
+    "description": "Explorador de episódios do BTCast com player estável.",
+    "icons": [
+      {
+        "src": "https://cdn-icons-png.flaticon.com/512/2111/2111453.png",
+        "sizes": "512x512",
+        "type": "image/png",
+        "purpose": "any maskable"
+      }
+    ]
+  }
