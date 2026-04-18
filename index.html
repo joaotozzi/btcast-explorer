@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BTCast Explorer - PWA</title>
     
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#ce1212">
     
     <script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2"></script>
@@ -127,6 +127,11 @@
         limit = 10;
         filtered = (!query || query.length < 2) ? episodes : fuse.search(clean(query)).map(r => r.item);
         document.getElementById('countText').innerText = filtered.length;
+        
+        // --- CORREÇÃO DO SCROLL ---
+        // Faz a página subir suavemente para o topo em cada nova pesquisa
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        
         render();
     };
 
@@ -168,15 +173,13 @@
 
     function loadMore() { limit += 15; render(); }
 
-    // Inicia a aplicação
     init();
 
-    // Passo 3b: Registo do Service Worker para Ativação da PWA
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('./sw.js')
-            .then(reg => console.log('PWA: Service Worker ativo!', reg))
-            .catch(err => console.log('PWA: Erro no registo:', err));
+            .then(reg => console.log('PWA: Ativo!'))
+            .catch(err => console.log('PWA: Erro:', err));
         });
     }
 </script>
