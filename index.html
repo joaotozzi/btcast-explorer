@@ -20,12 +20,19 @@
         .playlist-info.active { display: block; animation: slideIn 0.3s ease; }
         .pl-desc { width: 100%; border: 1px dashed #ccc; padding: 10px; margin: 10px 0; border-radius: 8px; font-size: 0.9em; min-height: 60px; resize: vertical; }
 
+        /* Ajuste de flexibilidade para botões da playlist */
+        .pl-actions { display: flex; gap: 8px; justify-content: center; width: 100%; flex-wrap: wrap; }
+        .pl-actions .btn { flex: 1; min-width: 120px; display: flex; justify-content: center; align-items: center; white-space: nowrap; }
+
         .search-box { position: sticky; top: 10px; background: white; padding: 15px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.1); z-index: 1000; margin-bottom: 20px; }
         input#searchInput { width: 100%; padding: 15px; border: 2px solid #eee; border-radius: 12px; font-size: 1.1em; outline: none; }
         mark { background: #ffeb3b; color: #000; border-radius: 2px; }
 
         .card { background: var(--card); border-radius: 16px; padding: 25px; margin-top: 15px; border: 1px solid #e1e4e8; position: relative; }
-        .meta { font-size: 0.8em; color: #888; font-weight: bold; margin-bottom: 10px; display: flex; gap: 15px; }
+        
+        /* Proteção contra sobreposição do botão vermelho */
+        .meta { font-size: 0.8em; color: #888; font-weight: bold; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 10px; padding-right: 100px; }
+        
         .desc-container { font-size: 0.9em; color: #444; line-height: 1.6; white-space: pre-wrap; border-top: 1px solid #f0f0f0; padding-top: 12px; margin-bottom: 10px; }
         .desc-collapsed { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
         .btn-toggle-desc { color: var(--primary); background: none; border: none; font-weight: bold; cursor: pointer; padding: 0; margin-bottom: 15px; }
@@ -40,13 +47,26 @@
         .modal select, .modal input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd; }
 
         .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; font-size: 0.85em; transition: 0.2s; }
-        .btn-add { background: var(--primary); color: white; position: absolute; top: 20px; right: 20px; }
+        
+        /* Ajuste fino da posição do botão de ação no card */
+        .btn-add { background: var(--primary); color: white; position: absolute; top: 20px; right: 15px; z-index: 5; padding: 8px 12px; font-size: 0.75em; }
+        
         .btn-ghost { background: #f0f0f0; color: #444; }
         .btn-primary { background: var(--primary); color: white; width: 100%; }
         .btn-load { width: 100%; padding: 15px; background: #fff; border: 2px solid #eee; border-radius: 12px; font-weight: bold; margin-top: 20px; cursor: pointer; }
         
-        .sort-btns { display: flex; gap: 5px; margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px; }
+        .sort-btns { display: flex; gap: 8px; align-items: center; margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px; }
+        .input-pos { width: 50px; padding: 8px; border: 1px solid #ddd; border-radius: 6px; text-align: center; font-weight: bold; }
+        
         .hidden { display: none; }
+
+        /* Media Query para telas muito pequenas */
+        @media (max-width: 480px) {
+            .pl-actions .btn { flex: 1 1 45%; } /* Botões em grade 2x1 no mobile */
+            .btn-add { top: 15px; right: 10px; }
+            .meta { padding-right: 90px; }
+        }
+
         @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
@@ -55,7 +75,7 @@
 <div class="nav-header">
     <div style="display: flex; justify-content: space-between; align-items: center;">
         <h2 style="margin:0; font-size: 1.1em;">🎙️ BTCast Explorer</h2>
-        <button onclick="openModal()" class="btn" style="background: #4caf50; color: white;">+ Nova Lista</button>
+        <button onclick="openModal()" class="btn" style="background: #4caf50; color: white;">+ Nova Playlist</button>
     </div>
     <div class="tabs-container" id="tabs">
         <div class="tab tab-home active" id="tabHome" onclick="goHome()">Início (Busca)</div>
@@ -83,7 +103,7 @@
 <div class="playlist-info" id="plInfo">
     <h2 id="plTitle" style="margin:0"></h2>
     <textarea id="plDescInput" class="pl-desc" placeholder="Adicione uma descrição para esta trilha..." oninput="updatePlDesc(this.value)"></textarea>
-    <div style="display: flex; gap: 8px;">
+    <div class="pl-actions">
         <button class="btn btn-ghost" onclick="sharePlaylist()">🔗 Compartilhar</button>
         <button class="btn btn-ghost" onclick="renamePlaylist()">✏️ Renomear</button>
         <button class="btn btn-ghost" onclick="deletePlaylist()">🗑️ Apagar</button>
@@ -126,12 +146,11 @@
             episodes = (await r.json()).sort((a,b) => parseDataPT(b.Data) - parseDataPT(a.Data));
             fuse = new Fuse(episodes, { keys: ['Titulo', 'Descricao'], threshold: 0.4 });
             renderTabs();
-            checkShared(); // Agora ele tem acesso ao array episodes
+            checkShared();
             if(!currentId) goHome();
         } catch(e) { console.error("Erro ao carregar dados", e); }
     }
 
-    // --- MODAL LOGIC ---
     function openModal(epJson = null) {
         tempEp = epJson ? JSON.parse(decodeURIComponent(epJson)) : null;
         document.getElementById('modalTitle').innerText = tempEp ? "Adicionar à Playlist" : "Criar Nova Playlist";
@@ -171,7 +190,6 @@
         if(newName) selectPlaylist(targetId); else render();
     }
 
-    // --- NAVEGAÇÃO ---
     function goHome() {
         currentId = null; query = ""; limit = 10;
         document.getElementById('plInfo').classList.remove('active');
@@ -208,7 +226,7 @@
                 <button class="btn btn-add" onclick="${currentId ? `removeFromPl(${i})` : `openModal('${encodeURIComponent(JSON.stringify(ep))}')`}">
                     ${currentId ? '✕ Remover' : '+ Playlist'}
                 </button>
-                <h3 style="margin-bottom:12px; padding-right:80px;">${highlight(ep.Titulo, query)}</h3>
+                <h3 style="margin-bottom:12px; padding-right:110px;">${highlight(ep.Titulo, query)}</h3>
                 
                 <div id="desc-${i}" class="desc-container ${hasDesc ? 'desc-collapsed' : ''}">${highlight(ep.Descricao || '', query)}</div>
                 ${hasDesc ? `<button onclick="toggleDesc(${i})" id="btn-${i}" class="btn-toggle-desc">Ler mais...</button>` : ''}
@@ -234,8 +252,9 @@
                 </div>
                 ${currentId ? `
                     <div class="sort-btns">
-                        <button class="btn btn-ghost" onclick="move(${i}, -1)">Subir ▲</button>
-                        <button class="btn btn-ghost" onclick="move(${i}, 1)">Descer ▼</button>
+                        <input type="number" class="input-pos" value="${i + 1}" onchange="changePos(${i}, this.value - 1)">
+                        <button class="btn btn-ghost" onclick="move(${i}, -1)">▲</button>
+                        <button class="btn btn-ghost" onclick="move(${i}, 1)">▼</button>
                     </div>
                 ` : ''}
             </div>`;
@@ -243,12 +262,22 @@
         document.getElementById('loadMore').classList.toggle('hidden', limit >= filtered.length);
     }
 
-    // --- UTILS ---
     function move(idx, dir) {
         const items = playlists[currentId].items;
         const target = idx + dir;
         if(target < 0 || target >= items.length) return;
         [items[idx], items[target]] = [items[target], items[idx]];
+        save(); selectPlaylist(currentId);
+    }
+
+    function changePos(oldIdx, newIdx) {
+        const items = playlists[currentId].items;
+        if (newIdx < 0 || newIdx >= items.length || newIdx === oldIdx) {
+            render(); 
+            return;
+        }
+        const [item] = items.splice(oldIdx, 1);
+        items.splice(newIdx, 0, item);
         save(); selectPlaylist(currentId);
     }
 
@@ -280,7 +309,7 @@
         };
         const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(shareData))));
         const url = `${window.location.origin}${window.location.pathname}?p=${encoded}`;
-        navigator.clipboard.writeText(url).then(() => alert("Link otimizado e copiado!")).catch(() => alert("Erro ao copiar."));
+        navigator.clipboard.writeText(url).then(() => alert("Link da playlist copiado!")).catch(() => alert("Erro ao copiar."));
     }
 
     function checkShared() {
@@ -289,11 +318,14 @@
         try {
             const decoded = JSON.parse(decodeURIComponent(escape(atob(p))));
             const reconstructedItems = decoded.i.map(titulo => episodes.find(ep => ep.Titulo === titulo)).filter(ep => ep !== undefined);
-            if(confirm(`Importar playlist "${decoded.n}" com ${reconstructedItems.length} episódios?`)) {
-                const id = 'sh_' + Date.now();
-                playlists[id] = { name: decoded.n, desc: decoded.d || "", items: reconstructedItems };
-                save(); renderTabs(); selectPlaylist(id);
-            }
+            
+            const id = 'sh_' + Date.now();
+            playlists[id] = { name: decoded.n, desc: decoded.d || "", items: reconstructedItems };
+            save(); 
+            renderTabs(); 
+            selectPlaylist(id);
+            
+            alert(`A playlist "${decoded.n}" foi adicionada com sucesso!`);
             window.history.replaceState({}, '', window.location.pathname);
         } catch(e) { console.error("Erro na importação:", e); }
     }
